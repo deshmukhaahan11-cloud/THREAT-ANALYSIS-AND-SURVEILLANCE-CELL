@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>T.A.S.C – Threat Analysis & Surveillance Cell</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root{
+  --blue:#00bfff;
+  --dark:#061a2f;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(circle at top,#0b3c6f,#020b16);
+  font-family:Segoe UI,Arial;
+  color:#ccefff;
+}
+
+/* LOGIN */
+#login{
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.login-box{
+  width:320px;
+  background:#041c33;
+  border:2px solid var(--blue);
+  padding:25px;
+  box-shadow:0 0 25px #00bfff55;
+  text-align:center;
+}
+.login-box input{
+  width:100%;
+  margin:8px 0;
+  padding:10px;
+  background:black;
+  color:var(--blue);
+  border:1px solid var(--blue);
+}
+.login-box button{
+  margin-top:10px;
+  padding:10px;
+  width:100%;
+  background:var(--blue);
+  border:none;
+  cursor:pointer;
+}
+#error{color:red}
+
+/* DASHBOARD */
+#dash{display:none}
+header{
+  padding:12px 20px;
+  border-bottom:2px solid var(--blue);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#041c33;
+}
+header span{
+  font-size:20px;
+  font-weight:bold;
+}
+nav button{
+  background:none;
+  color:var(--blue);
+  border:1px solid var(--blue);
+  padding:6px 10px;
+  margin-left:8px;
+  cursor:pointer;
+}
+
+/* GRID */
+.grid{
+  padding:20px;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+}
+.tile{
+  background:linear-gradient(180deg,#0a3b66,#041c33);
+  border:1px solid var(--blue);
+  padding:18px;
+  height:110px;
+  cursor:pointer;
+  box-shadow:0 0 12px #00bfff33 inset;
+}
+.tile:hover{box-shadow:0 0 20px #00bfff88 inset}
+.tile h3{margin:0;font-size:16px}
+.tile p{font-size:12px;opacity:.8}
+
+/* MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.95);
+  padding:15px;
+}
+.close{
+  float:right;
+  cursor:pointer;
+  color:red;
+  font-size:20px;
+}
+.map{height:80vh;border:2px solid var(--blue)}
+
+/* BLINK DOT */
+.dot{
+  width:10px;height:10px;
+  background:red;border-radius:50%;
+  animation:blink 1s infinite;
+}
+@keyframes blink{
+  0%{opacity:1}50%{opacity:0}100%{opacity:1}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-box">
+    <h2>T.A.S.C</h2>
+    <p>Threat Analysis & Surveillance Cell</p>
+    <input id="uid" placeholder="TASC Code">
+    <input id="pwd" type="password" placeholder="Password">
+    <button onclick="auth()">LOGIN</button>
+    <p id="error"></p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash">
+<header>
+  <span>T.A.S.C – Threat Analysis & Surveillance Cell</span>
+  <nav>
+    <button onclick="openM('world')">ALERTS</button>
+    <button onclick="openM('india')">FILES</button>
+    <button onclick="openM('network')">NETWORK</button>
+  </nav>
+</header>
+
+<div class="grid">
+  <div class="tile" onclick="openM('wanted')"><h3>Most Wanted</h3><p>High-risk targets</p></div>
+  <div class="tile" onclick="openM('classified')"><h3>Classified Documents</h3><p>Operations</p></div>
+  <div class="tile" onclick="openM('cases')"><h3>Case Files</h3><p>Investigations</p></div>
+  <div class="tile" onclick="openM('live')"><h3>Live Track Data</h3><p>Satellite feeds</p></div>
+  <div class="tile" onclick="openM('world')"><h3>Red Alert</h3><p>Global threat map</p></div>
+  <div class="tile" onclick="openM('india')"><h3>Top Secret</h3><p>India operations</p></div>
+  <div class="tile" onclick="openM('network')"><h3>Worldwide Network</h3><p>Surveillance grid</p></div>
+  <div class="tile" onclick="alert('⚠ NIGHT ACTION INITIATED')"><h3>Alert</h3><p>Immediate action</p></div>
+</div>
+</div>
+
+<!-- MAP MODALS -->
+<div id="world" class="modal"><span class="close" onclick="closeM('world')">X</span><h2>World Threat Map</h2><div id="worldMap" class="map"></div></div>
+<div id="india" class="modal"><span class="close" onclick="closeM('india')">X</span><h2>India – Agents & NSG</h2><div id="indiaMap" class="map"></div></div>
+<div id="network" class="modal"><span class="close" onclick="closeM('network')">X</span><h2>Worldwide Network</h2><div id="netMap" class="map"></div></div>
+
+<!-- TEXT PANELS -->
+<div id="classified" class="modal"><span class="close" onclick="closeM('classified')">X</span>
+<h2>Classified Operations</h2>
+<ul id="ops">
+<li>Operation Night Action</li>
+<li>ISIS Operation</li>
+<li>AL QATIL</li>
+</ul>
+<button onclick="add('ops')">Add</button>
+</div>
+
+<div id="wanted" class="modal"><span class="close" onclick="closeM('wanted')">X</span>
+<h2>Most Wanted</h2><ul id="mw"></ul><button onclick="add('mw')">Add</button>
+</div>
+
+<div id="cases" class="modal"><span class="close" onclick="closeM('cases')">X</span>
+<h2>Case Files</h2><ul id="cf"></ul><button onclick="add('cf')">Add</button>
+</div>
+
+<div id="live" class="modal"><span class="close" onclick="closeM('live')">X</span>
+<h2>Live Track Data</h2>
+<p>Encrypted satellite streams active…</p>
+</div>
+
+<script>
+let wm,im,nm;
+function auth(){
+ if(["TASC1","TASC2","TASC3","TASC4"].includes(uid.value)&&pwd.value==="RED"){
+  login.style.display="none";dash.style.display="block";
+ }else error.innerText="ACCESS DENIED";
+}
+function openM(id){document.getElementById(id).style.display="block";setTimeout(loadMaps,200)}
+function closeM(id){document.getElementById(id).style.display="none"}
+function add(id){let v=prompt("Enter");if(v){let li=document.createElement("li");li.textContent=v;document.getElementById(id).appendChild(li)}}
+
+function loadMaps(){
+ if(!wm){
+  wm=L.map("worldMap").setView([20,0],2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(wm);
+  dots(wm,[[28,77],[40,-74],[51,0],[35,139]]);
+ }
+ if(!im){
+  im=L.map("indiaMap").setView([22.5,78.9],5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(im);
+  dots(im,[[28.6,77.2],[19,72.8],[13,77.6]]);
+ }
+ if(!nm){
+  nm=L.map("netMap").setView([20,0],2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(nm);
+  for(let i=0;i<15;i++)dots(nm,[[Math.random()*140-70,Math.random()*360-180]]);
+ }
+}
+function dots(m,a){a.forEach(p=>L.marker(p,{icon:L.divIcon({className:'dot'})}).addTo(m))}
+</script>
+
+</body>
+</html>
